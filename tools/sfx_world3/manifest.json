@@ -1,0 +1,91 @@
+{
+ "name": "oni_shogun",
+ "sounds": [
+  {
+   "role": "ShogunSlash",
+   "id": 114127459807033,
+   "name": "Sword Type 1",
+   "creator": "minihenriq",
+   "length": 0.758,
+   "volume": 0.7,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload."
+  },
+  {
+   "role": "ShogunImpact",
+   "id": 109675024264804,
+   "name": "em0020_se_sword_hit_sword_2",
+   "creator": "BONYATACA",
+   "length": 2.006,
+   "volume": 0.8,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload."
+  },
+  {
+   "role": "Taiko",
+   "id": 125318004836003,
+   "name": "Timpani Drum Bounce",
+   "creator": "BatteryCurtis",
+   "length": 1.649,
+   "volume": 0.8,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload."
+  },
+  {
+   "role": "InkSplash",
+   "id": 18643948042,
+   "name": "PS1 liquid splash",
+   "creator": "google_roogle",
+   "length": 1.02,
+   "volume": 0.6,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload."
+  },
+  {
+   "role": "Stomp",
+   "id": 75950291784893,
+   "name": "Carpet footstep 7",
+   "creator": "TheAlmostRealKing",
+   "length": 1.109,
+   "volume": 0.7,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload."
+  },
+  {
+   "role": "OniRoar",
+   "id": 133651202885353,
+   "name": "Monster Roar ",
+   "creator": "JuanitoproCritica",
+   "length": 4.272,
+   "volume": 0.7,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload."
+  },
+  {
+   "role": "Gong",
+   "id": 9114630316,
+   "name": "Gong Hit Resonant Trail 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "length": 7.025,
+   "volume": 0.7,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload."
+  }
+ ],
+ "unfilled": [],
+ "rejected": [
+  {
+   "role": "Stomp",
+   "id": 103446626057429,
+   "name": "Pillar Chase II Samsonite Footstep",
+   "reason": "length 2.900s outside the 0.2-2.5s band for this role"
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+*.blend
+*.blend1
+*.fbx
+.env

@@ -1,0 +1,137 @@
+"""How long does ERASE THE BOARD take to finish? (solo player, numbers copied from Shared.Config / server scripts, 2026-12-03)
+Finish = in each world: clean the whole board once, then beat the boss that comes with the next board.
+Usage: py tools/pace_sim.py [hand speed studs/s] [useful fraction of each swipe]
+Guesses (change them here): HAND, EFF, walking distance, boss dodging time. Everything else is the game's own number."""
+import sys, math
+
+HAND = float(sys.argv[1]) if len(sys.argv) > 1 else 45.0   # cursor speed on the board, studs/s
+EFF = float(sys.argv[2]) if len(sys.argv) > 2 else 0.5     # part of each swipe that hits fresh ink
+
+TOOL_LOVE = 1
+MAGIC = 1000000              # Magic Eraser price (cents, World 2 only): brush x3, x2 more on World 2 ink, 3 layers
+PRICE = [2, 25, 100]            # C.WorldPrice: cash upgrade prices per world
+BRUSH = lambda l: 2 + l      # Brush Size value per level
+# id: (max, baseCost cents, growth)
+UPG = dict(BrushSize=(12, 200, 1.55), StrokeSpeed=(10, 300, 1.6), Reach=(6, 400, 1.8), Capacity=(12, 150, 1.5),
+           WalkSpeed=(8, 200, 1.7), Jetpack=(1, 400, 1), FuelTank=(10, 350, 1.6), Thrust=(6, 450, 1.7),
+           SellValue=(8, 500, 1.65), CompactorSpeed=(8, 800, 1.75), Drones=(4, 30000, 2.5), DronePower=(8, 40000, 1.8), DroneBattery=(8, 35000, 1.7))
+TOOLS = [("Eraser", 0, 1, 0, 1), ("Sponge", 2500, 1.5, 0, 1), ("Squeegee", 15000, 2, 4, 2), ("GiantEraser", 80000, 2.8, 2, 2), ("InkVacuum", 400000, 3.6, 6, 3)]
+# jet=1: assumes a free jetpack in World 3 (its board starts 52 studs up, so a new player there cannot earn the first $4)
+# board ink measured in Studio; h0/h1 = board bottom/top above the floor; dist = average walk board <-> SELL pad
+WORLDS = [dict(n="World 1", px=278400, ink=379155, val=1, h0=0, h1=116, dist=190, boss="cannon"),
+          dict(n="World 2", px=484500, ink=1129753, val=5, h0=4, h1=194, dist=370, boss=1500, reward=300000),
+          dict(n="World 3", px=586500, ink=1650267, val=15, h0=52, h1=282, dist=430, jet=1, boss=2400, reward=800000)]
+
+
+def run(p, w, log=None):
+    lv = {k: (v[0] if p["maxed"] else 0) for k, v in UPG.items()}
+    tool = 4 if p["maxed"] else 0
+    lv["Jetpack"] = max(lv["Jetpack"], w.get("jet", 0))
+    cash, t, left = 0.0, 0.0, w["ink"]
+    queue = qval = 0.0
+    depth = w["ink"] / w["px"]
+    price = PRICE[WORLDS.index(w)]
+    spent = 0
+
+    magic = [p["maxed"] and w["n"] == "World 2"]
+
+    def stats():
+        pw, rch, st = TOOLS[tool][2], TOOLS[tool][3], TOOLS[tool][4]
+        if magic[0]: pw, rch, st = 6, 5, 3
+        r = max(1, BRUSH(lv["BrushSize"]) * pw * p["radius"] * 0.3)
+        hand = HAND * 2.5 * 2 * r * EFF * min(st, depth) * (1.0 if st < depth else 1.0)
+        hand /= 1 if depth <= st else 1.0
+        F, T = (4 + 2 * lv["FuelTank"]) / p["drain"], (16 + 3 * lv["Thrust"]) * p["thrust"]
+        reach = 16 + 2 * lv["Reach"] + rch + 5
+        return r, hand, F, T, reach
+
+    def duty(frac):
+        """share of the time spent wiping when working at height fraction frac (0 = bottom); 0 = cannot get there"""
+        r, hand, F, T, reach = stats()
+        h = w["h0"] + (w["h1"] - w["h0"]) * frac - reach
+        if h <= 0: return 1.0
+        if not lv["Jetpack"] or h / T >= F - 0.3: return 0.0
+        up, hover = h / T, (F - h / T) / 0.35
+        return hover / (up + hover + 2 + h / 45)
+
+    def next_buy():
+        c = []
+        if w["n"] == "World 2" and tool >= 2 and not magic[0]: c.append((MAGIC, "MAGIC"))
+        for k, (mx, b, g) in UPG.items():
+            if lv[k] < mx and not (k in ("FuelTank", "Thrust") and not lv["Jetpack"]) and not (k in ("DronePower", "DroneBattery") and not lv["Drones"]):
+                c.append((b * g ** lv[k] * price, k))
+        if tool < 4: c.append((TOOLS[tool + 1][1] * price, "TOOL"))
+        # TOOL_LOVE: how much more than other upgrades players want the next tool (1 = always buy the cheapest thing)
+        return min(c, key=lambda x: x[0] / (TOOL_LOVE if x[1] in ("TOOL", "MAGIC") else 1)) if c else None
+
+    first_max = None
+    while left > 0:
+        done = 1 - left / w["ink"]
+        d = duty(done)                       # players clean bottom to top
+        r, hand, F, T, reach = stats()
+        cap = 500 * 1.5 ** lv["Capacity"] * p["cap"]
+        dr = (lv["Drones"] + p["drone"]) * (28 * min(depth, 3) / (0.3 * math.ceil(depth) + 0.8)) * 0.7
+        slow = 0.5 if done > 0.95 else 1.0   # hunting the last specks
+        if d == 0 and dr == 0 and lv["FuelTank"] == 0 and not p["buys"]:
+            return dict(t=None, done=done)
+        rate = hand * d * slow
+        take = min(cap, left) if rate > 0 else 0
+        work = take / rate if rate > 0 else 20
+        trip = work + (0 if p["autosell"] else 2 * w["dist"] / (16 + 2 * lv["WalkSpeed"]))
+        take += min(left - take, dr * trip)
+        left -= take
+        t += trip
+        queue += take; qval += take * w["val"]
+        step = min(queue, 60 * 1.35 ** lv["CompactorSpeed"] * trip)
+        if queue > 0:
+            v = qval * step / queue; queue -= step; qval -= v
+            cash += v * (1 + .15 * lv["SellValue"]) * p["sell"]
+        if p["buys"]:
+            while True:
+                n = next_buy()
+                if not n:
+                    first_max = first_max or t
+                    break
+                if cash < n[0]: break
+                cash -= n[0]; spent += n[0]
+                if n[1] == "MAGIC": magic[0] = True
+                elif n[1] == "TOOL": tool += 1
+                else: lv[n[1]] += 1
+        if t > 400 * 3600: return dict(t=None, done=1 - left / w["ink"])
+    board = t
+    r, hand, F, T, reach = stats()
+    cap = 500 * 1.5 ** lv["Capacity"] * p["cap"]
+    if w["boss"] == "cannon":   # 4 shots, each 2 buckets (a bucket counts at most 8000)
+        need = max(400, 2 * min(cap, 8000))
+        fight = 4 * (need / hand + 2 * 2 * 60 / (16 + 2 * lv["WalkSpeed"]) + 10) * 1.3
+    else:                       # rub the weak point: ~8 hits/s, open ~45% of the time
+        fight = w["boss"] / (8 * .45 * math.ceil((TOOLS[tool][4] + p["slayer"]) * p["bossmul"])) + 20
+    t += 20 + fight
+    return dict(t=t, board=board, fight=fight, tool=TOOLS[tool][0], first_max=first_max, cash=cash, spent=spent)
+
+
+FREE = dict(maxed=False, buys=True, radius=1, cap=1, sell=1, drone=0, autosell=False, drain=1, thrust=1, slayer=0, bossmul=1)
+# every gamepass + Mosasaurus with 2x Pet Power + Void Eraser class + max gem upgrades
+PAID = dict(FREE, radius=1.2 * 1.16, cap=2 * 1.6, sell=1 + 1 + .25 + .4 + .5,  # cash bonuses add up: 2x Cash, VIP, pet, Gem Polish
+             drone=1, autosell=True, drain=.5, thrust=1.35, slayer=3, bossmul=1.5)
+PROFILES = [("buys nothing at all", dict(FREE, buys=False)), ("free player, buys upgrades", FREE),
+            ("all Robux + best pet/class, buys upgrades", PAID), ("everything maxed from second 0", dict(PAID, maxed=True))]
+
+
+def hm(s): return "cannot finish" if s is None else "%dh%02dm" % (s // 3600, s % 3600 // 60) if s >= 3600 else "%.1f min" % (s / 60)
+
+
+if __name__ == "__main__":
+    total = sum(b * g ** i for mx, b, g in UPG.values() for i in range(mx)) + sum(x[1] for x in TOOLS)
+    print("every cash upgrade in one world costs $%s; one clean board pays $%s / $%s / $%s before Sell Value" % tuple(format(int(v / 100), ",") for v in (total, 379155, 1129753 * 5, 1650267 * 15)))
+    print("hand %.0f studs/s, useful %.0f%%" % (HAND, EFF * 100))
+    for name, p in PROFILES:
+        print("\n==", name)
+        tot = 0
+        for w in WORLDS:
+            r = run(p, w)
+            if r["t"] is None:
+                print("  %s: stuck at %d%% of the board" % (w["n"], r["done"] * 100)); tot = None; break
+            tot += r["t"]
+            print("  %s: %s (board %s, boss %s) tool %s, all upgrades bought at %s, cash left $%s" % (w["n"], hm(r["t"]), hm(r["board"]), hm(r["fight"]), r["tool"], hm(r["first_max"]) if r["first_max"] else "never", format(int(r["cash"] / 100), ",")))
+        print("  TOTAL", hm(tot))

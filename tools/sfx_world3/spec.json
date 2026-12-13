@@ -1,0 +1,12 @@
+{
+ "name": "oni_shogun",
+ "roles": [
+  { "name": "ShogunSlash", "query": "katana sword swing whoosh", "kind": "SoundEffect", "min_len": 0.25, "max_len": 2.5, "volume": 0.7 },
+  { "name": "ShogunImpact", "query": "heavy sword impact slam", "kind": "SoundEffect", "min_len": 0.3, "max_len": 3.5, "volume": 0.8 },
+  { "name": "Taiko", "query": "taiko drum hit", "kind": "SoundEffect", "min_len": 0.4, "max_len": 5, "volume": 0.8 },
+  { "name": "InkSplash", "query": "liquid splash", "kind": "SoundEffect", "min_len": 0.3, "max_len": 3, "volume": 0.6 },
+  { "name": "Stomp", "query": "giant footstep stomp", "kind": "SoundEffect", "min_len": 0.2, "max_len": 2.5, "volume": 0.7 },
+  { "name": "OniRoar", "query": "monster roar", "kind": "SoundEffect", "min_len": 0.8, "max_len": 5, "volume": 0.7 },
+  { "name": "Gong", "query": "gong hit", "kind": "SoundEffect", "min_len": 1, "max_len": 12, "volume": 0.7 }
+ ]
+}
